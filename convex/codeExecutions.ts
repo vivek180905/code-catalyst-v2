@@ -15,15 +15,25 @@ export const saveExecution = mutation({
     if (!identity) throw new ConvexError("Not authenticated");
 
     // check pro status
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_user_id")
-      .filter((q) => q.eq(q.field("userId"), identity.subject))
-      .first();
+   const user = await ctx.db
+  .query("users")
+  .withIndex("by_user_id")
+  .filter((q) => q.eq(q.field("userId"), identity.subject))
+  .first();
 
-    if (!user?.isPro && args.language !== "javascript") {
-      throw new ConvexError("Pro subscription required to use this language");
-    }
+if (!user) {
+  throw new ConvexError("User not found");
+}
+
+// normalize language
+const normalizedLanguage =
+  args.language === "c++" ? "cpp" : args.language;
+
+const freeLanguages = ["javascript", "python", "cpp"];
+
+if (!user.isPro && !freeLanguages.includes(normalizedLanguage)) {
+  throw new ConvexError("Pro subscription required to use this language");
+}
 
     await ctx.db.insert("codeExecutions", {
       ...args,
